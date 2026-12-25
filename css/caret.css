@@ -1,0 +1,60 @@
+/* Editor text caret
+ *
+ * Use explicit colors rather than var(--editor-caret). A globally defined
+ * --editor-caret can otherwise prevent the dark-mode fallback from applying.
+ */
+
+/* Light mode */
+
+#editorShell #editor,
+#editorShell #editor:focus,
+body.syntax-ready #editorShell #editor,
+body.syntax-ready #editorShell #editor:focus {
+  caret-color: #111827 !important;
+}
+
+/* Dark mode: supported theme selectors */
+
+html[data-theme="dark"] #editorShell #editor,
+html[data-theme="dark"] #editorShell #editor:focus,
+body[data-theme="dark"] #editorShell #editor,
+body[data-theme="dark"] #editorShell #editor:focus,
+html.dark #editorShell #editor,
+html.dark #editorShell #editor:focus,
+body.dark #editorShell #editor,
+body.dark #editorShell #editor:focus,
+body.dark-mode #editorShell #editor,
+body.dark-mode #editorShell #editor:focus,
+body.night-mode #editorShell #editor,
+body.night-mode #editorShell #editor:focus,
+body.theme-dark #editorShell #editor,
+body.theme-dark #editorShell #editor:focus,
+html[data-theme="dark"] body.syntax-ready #editorShell #editor,
+body[data-theme="dark"].syntax-ready #editorShell #editor,
+body.dark.syntax-ready #editorShell #editor,
+body.dark-mode.syntax-ready #editorShell #editor {
+  caret-color: #ffffff !important;
+}
+
+/* Explicit light-theme selectors, including when the OS prefers dark mode */
+
+html[data-theme="light"] #editorShell #editor,
+html[data-theme="light"] #editorShell #editor:focus,
+body[data-theme="light"] #editorShell #editor,
+body[data-theme="light"] #editorShell #editor:focus,
+body.light #editorShell #editor,
+body.light #editorShell #editor:focus,
+body.light-mode #editorShell #editor,
+body.light-mode #editorShell #editor:focus,
+body.theme-light #editorShell #editor,
+body.theme-light #editorShell #editor:focus,
+body[data-theme="light"].syntax-ready #editorShell #editor,
+body.light.syntax-ready #editorShell #editor {
+  caret-color: #111827 !important;
+}
+
+/* Keep the native caret visible while syntax highlighting is active. */
+
+body.syntax-ready #editorShell #editor {
+  opacity: 1;
+}

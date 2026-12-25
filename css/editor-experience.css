@@ -1,0 +1,157 @@
+.preview-toggle {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+
+.preview-toggle[aria-pressed="false"] {
+  opacity: 0.82;
+}
+
+.preview-toggle-floating {
+  position: fixed;
+  right: 1rem;
+  bottom: 1rem;
+  z-index: 1000;
+}
+
+.preview-pane[hidden],
+body.editor-preview-hidden .preview-pane {
+  display: none !important;
+}
+
+#editorShell.preview-is-hidden {
+  grid-template-columns: minmax(0, 1fr) !important;
+}
+
+#editorShell.preview-is-hidden > .editor-pane {
+  min-width: 0;
+}
+
+/*
+ * Normal display:
+ *
+ * The textarea is above the syntax layer for input, caret, and scrolling.
+ * Its document glyphs remain transparent; the syntax layer supplies the
+ * visible text.
+ */
+
+#editorShell textarea#editor,
+#editorShell #editor {
+  z-index: 3 !important;
+  color: transparent !important;
+  -webkit-text-fill-color: transparent !important;
+  text-shadow: none !important;
+  opacity: 1 !important;
+  transition: none !important;
+}
+
+#editorShell textarea#editor::selection,
+#editorShell textarea#editor:focus::selection,
+#editorShell #editor::selection {
+  color: transparent !important;
+  -webkit-text-fill-color: transparent !important;
+  background-color: transparent !important;
+  text-shadow: none !important;
+}
+
+#editorShell textarea#editor::-moz-selection,
+#editorShell textarea#editor:focus::-moz-selection,
+#editorShell #editor::-moz-selection {
+  color: transparent !important;
+  -webkit-text-fill-color: transparent !important;
+  background-color: transparent !important;
+  text-shadow: none !important;
+}
+
+#editorShell textarea#editor::placeholder,
+#editorShell #editor::placeholder {
+  color: #8b949e !important;
+  -webkit-text-fill-color: #8b949e !important;
+  opacity: 1 !important;
+}
+
+#editorShell .editor-highlights {
+  z-index: 2 !important;
+  background: transparent !important;
+  pointer-events: none !important;
+}
+
+/*
+ * Custom-selection mode:
+ *
+ * The syntax layer remains visible and stationary.
+ * The textarea remains focused and interactive, but its paint is hidden
+ * while a range is selected so the browser cannot paint a second copy.
+ *
+ * The selection background is painted by editor-selection-fix.js in the
+ * syntax layer itself.
+ */
+
+#editorShell.mre-custom-selection-supported.mre-custom-selection
+  textarea#editor,
+#editorShell.mre-custom-selection-supported.mre-custom-selection
+  textarea#editor:focus {
+  opacity: 0 !important;
+  caret-color: transparent !important;
+}
+
+#editorShell.mre-custom-selection-supported.mre-custom-selection
+  .editor-highlights {
+  visibility: visible !important;
+}
+
+::highlight(mre-editor-selection) {
+  background-color: rgba(56, 139, 253, 0.38);
+}
+
+html[data-theme="dark"] ::highlight(mre-editor-selection),
+body[data-theme="dark"] ::highlight(mre-editor-selection),
+html.dark ::highlight(mre-editor-selection),
+body.dark ::highlight(mre-editor-selection) {
+  background-color: rgba(96, 165, 250, 0.44);
+}
+
+@media (forced-colors: active) {
+  ::highlight(mre-editor-selection) {
+    background-color: Highlight;
+    color: HighlightText;
+  }
+}
+
+/*
+ * Fallback for browsers without the CSS Custom Highlight API.
+ * These rules deliberately do not affect the custom-selection path.
+ */
+
+#editorShell.mre-native-selection:not(
+    .mre-custom-selection-supported
+  )
+  textarea#editor,
+#editorShell.mre-native-selection:not(
+    .mre-custom-selection-supported
+  )
+  textarea#editor:focus {
+  opacity: 1 !important;
+  color: CanvasText !important;
+  -webkit-text-fill-color: CanvasText !important;
+}
+
+#editorShell.mre-native-selection:not(
+    .mre-custom-selection-supported
+  )
+  .editor-highlights {
+  visibility: hidden !important;
+}
+
+#editorShell.mre-native-selection:not(
+    .mre-custom-selection-supported
+  )
+  textarea#editor::selection,
+#editorShell.mre-native-selection:not(
+    .mre-custom-selection-supported
+  )
+  textarea#editor:focus::selection {
+  color: HighlightText !important;
+  -webkit-text-fill-color: HighlightText !important;
+  background-color: Highlight !important;
+}

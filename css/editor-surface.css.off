@@ -1,0 +1,41 @@
+/*
+ * The textarea and syntax layer must use the same soft-wrapped text grid.
+ */
+
+#editorShell #editor,
+#editorShell .editor-highlights,
+#editorShell .editor-highlights code {
+  white-space: pre-wrap !important;
+  overflow-wrap: break-word !important;
+  word-break: normal !important;
+  font-kerning: auto !important;
+  font-variant-ligatures: none !important;
+}
+
+#editorShell #editor,
+#editorShell .editor-highlights {
+  overflow-x: hidden !important;
+}
+
+/*
+ * Native paint mode is used while typing, while selecting, and whenever
+ * the syntax layer does not yet contain the textarea's current value.
+ */
+
+#editorShell.editor-surface-native #editor {
+  opacity: 1 !important;
+  color: var(--editor-text, #18202b) !important;
+  -webkit-text-fill-color: currentColor !important;
+  caret-color: currentColor !important;
+  text-shadow: none !important;
+}
+
+html[data-theme="dark"]
+  #editorShell.editor-surface-native
+  #editor {
+  color: var(--editor-text, #e5e7eb) !important;
+}
+
+#editorShell.editor-surface-native .editor-highlights {
+  visibility: hidden !important;
+}

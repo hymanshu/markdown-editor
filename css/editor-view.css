@@ -1,0 +1,236 @@
+/* editor-view.css — version 6 */
+
+.editor-stage.mre-view-v6 {
+  --mre-gutter-width: 64px;
+  --mre-gutter-background: var(--panel-bg, #f8fafc);
+  --mre-gutter-color: var(--muted-text, #64748b);
+  --mre-gutter-border: var(--border-color, #d8dee9);
+  --mre-invisible-mark: rgba(100, 116, 139, 0.62);
+  --mre-invisible-eol: rgba(100, 116, 139, 0.82);
+  --mre-native-text: #1f2937;
+  --mre-caret-color: #1f2937;
+  isolation: isolate;
+}
+
+html body .editor-stage.mre-view-v6:not(.mre-native-paint) > #editor {
+  z-index: 5 !important;
+  opacity: 1 !important;
+  color: transparent !important;
+  -webkit-text-fill-color: transparent !important;
+  caret-color: var(--mre-caret-color) !important;
+  background: transparent !important;
+}
+
+html body
+  .editor-stage.mre-view-v6:not(.mre-native-paint)
+  > pre.editor-highlights {
+  z-index: 3 !important;
+  display: block !important;
+  visibility: visible !important;
+  opacity: 1 !important;
+  background: transparent !important;
+  pointer-events: none !important;
+}
+
+html body .editor-stage.mre-view-v6.mre-native-paint > #editor {
+  z-index: 5 !important;
+  opacity: 1 !important;
+  color: var(--mre-native-text) !important;
+  -webkit-text-fill-color: var(--mre-native-text) !important;
+  caret-color: var(--mre-caret-color) !important;
+}
+
+html body
+  .editor-stage.mre-view-v6.mre-native-paint
+  > pre.editor-highlights,
+html body
+  .editor-stage.mre-view-v6.mre-native-paint
+  > .mre-invisibles-layer {
+  visibility: hidden !important;
+}
+
+/*
+ * Use explicit selected text and background colors in both paint modes.
+ */
+html body .editor-stage.mre-view-v6 > #editor::selection {
+  color: #ffffff !important;
+  -webkit-text-fill-color: #ffffff !important;
+  background-color: #2563eb !important;
+  text-shadow: none !important;
+}
+
+.mre-line-gutter {
+  position: absolute;
+  z-index: 20;
+  width: 64px;
+  overflow: hidden;
+  box-sizing: border-box;
+  pointer-events: none;
+  user-select: none;
+  color: var(--mre-gutter-color);
+  background: var(--mre-gutter-background);
+  border-right: 1px solid var(--mre-gutter-border);
+  font-variant-numeric: tabular-nums;
+}
+
+.mre-line-gutter-inner {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  will-change: transform;
+}
+
+.mre-line-number {
+  position: absolute;
+  left: 0;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 0 10px 0 4px;
+  text-align: right;
+  white-space: pre;
+  overflow: hidden;
+}
+
+html body .editor-stage.mre-view-v6 > .mre-invisibles-layer {
+  position: absolute;
+  z-index: 4 !important;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  background: transparent;
+  pointer-events: none;
+  user-select: none;
+}
+
+.mre-invisibles-content {
+  position: absolute;
+  top: 0;
+  left: 0;
+  margin: 0;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+  background: transparent;
+  white-space: pre;
+  overflow-wrap: normal;
+  word-wrap: normal;
+  pointer-events: none;
+  user-select: none;
+  transform-origin: 0 0;
+  will-change: transform;
+}
+
+.mre-invisible-space {
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+  background-image: radial-gradient(
+    circle,
+    var(--mre-invisible-mark) 0.65px,
+    transparent 0.85px
+  );
+  background-position: center;
+  background-repeat: repeat-x;
+  background-size: 1ch 100%;
+}
+
+.mre-invisible-tab {
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+  background-image:
+    linear-gradient(
+      to right,
+      transparent 0,
+      transparent calc(50% - 4px),
+      var(--mre-invisible-mark) calc(50% - 4px),
+      var(--mre-invisible-mark) calc(50% + 4px),
+      transparent calc(50% + 4px),
+      transparent 100%
+    ),
+    linear-gradient(
+      45deg,
+      transparent 0,
+      transparent calc(50% - 3px),
+      var(--mre-invisible-mark) calc(50% - 3px),
+      var(--mre-invisible-mark) calc(50% + 1px),
+      transparent calc(50% + 1px)
+    );
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: 100% 1px, 8px 8px;
+}
+
+.mre-invisible-eol {
+  display: inline;
+  color: var(--mre-invisible-eol);
+  -webkit-text-fill-color: var(--mre-invisible-eol);
+  font: inherit;
+  line-height: inherit;
+  vertical-align: baseline;
+  white-space: pre;
+  user-select: none;
+  pointer-events: none;
+}
+
+::highlight(mre-editor-selection) {
+  background-color: rgba(0, 0, 0, 0);
+}
+
+.editor-view-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-left: 10px;
+  white-space: nowrap;
+  font-size: 12px;
+  cursor: pointer;
+  user-select: none;
+}
+
+.editor-view-toggle input {
+  margin: 0;
+  accent-color: #2563eb;
+}
+
+.editor-view-toggle.is-disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.mre-view-controls-fallback {
+  position: absolute;
+  z-index: 60;
+  top: 4px;
+  right: 8px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 3px 6px;
+  border-radius: 5px;
+  background: var(--mre-gutter-background, #f8fafc);
+}
+
+html[data-theme="dark"] .editor-stage.mre-view-v6,
+html.dark .editor-stage.mre-view-v6,
+body.dark .editor-stage.mre-view-v6,
+.dark .editor-stage.mre-view-v6 {
+  --mre-gutter-background: var(--panel-bg, #111827);
+  --mre-gutter-color: var(--muted-text, #94a3b8);
+  --mre-gutter-border: var(--border-color, #334155);
+  --mre-invisible-mark: rgba(148, 163, 184, 0.65);
+  --mre-invisible-eol: rgba(148, 163, 184, 0.88);
+  --mre-native-text: #e5e7eb;
+  --mre-caret-color: #e5e7eb;
+}
+
+@media (prefers-color-scheme: dark) {
+  .editor-stage.mre-view-v6 {
+    --mre-gutter-background: var(--panel-bg, #111827);
+    --mre-gutter-color: var(--muted-text, #94a3b8);
+    --mre-gutter-border: var(--border-color, #334155);
+    --mre-invisible-mark: rgba(148, 163, 184, 0.65);
+    --mre-invisible-eol: rgba(148, 163, 184, 0.88);
+    --mre-native-text: #e5e7eb;
+    --mre-caret-color: #e5e7eb;
+  }
+}

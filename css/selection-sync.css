@@ -1,0 +1,81 @@
+/* Bidirectional source/preview selection highlighting */
+
+#preview.preview {
+  position: relative !important;
+}
+
+/* Preferred Preview highlighting path: CSS Custom Highlight API */
+
+::highlight(editor-selection-sync) {
+  background-color: rgba(250, 204, 21, 0.45);
+  color: inherit;
+}
+
+body[data-theme="dark"] ::highlight(editor-selection-sync),
+body.dark ::highlight(editor-selection-sync) {
+  background-color: rgba(250, 204, 21, 0.32);
+}
+
+/* Source overlay
+ *
+ * The textarea cannot style an arbitrary selected range directly. This
+ * overlay draws rectangles using the aligned syntax-highlight backdrop.
+ */
+
+#sourceSelectionSyncOverlay {
+  position: absolute;
+  inset: 0;
+  z-index: 1 !important;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+#editorShell .editor-highlights {
+  z-index: 1 !important;
+}
+
+#editorShell #editor {
+  z-index: 2 !important;
+}
+
+#sourceSelectionSyncOverlay .selection-sync-rect {
+  position: absolute;
+  border-radius: 2px;
+  background: rgba(250, 204, 21, 0.42);
+  box-shadow: 0 0 0 1px rgba(202, 138, 4, 0.16);
+}
+
+/* Preview fallback when CSS Custom Highlight API is unavailable */
+
+#previewSelectionSyncOverlay {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 5;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+
+#previewSelectionSyncOverlay .selection-sync-rect {
+  position: absolute;
+  border-radius: 2px;
+  background: rgba(250, 204, 21, 0.38);
+  box-shadow: 0 0 0 1px rgba(202, 138, 4, 0.14);
+}
+
+body[data-theme="dark"] #sourceSelectionSyncOverlay .selection-sync-rect,
+body.dark #sourceSelectionSyncOverlay .selection-sync-rect,
+body[data-theme="dark"] #previewSelectionSyncOverlay .selection-sync-rect,
+body.dark #previewSelectionSyncOverlay .selection-sync-rect {
+  background: rgba(250, 204, 21, 0.28);
+  box-shadow: 0 0 0 1px rgba(253, 224, 71, 0.2);
+}
+
+@media print {
+  #sourceSelectionSyncOverlay,
+  #previewSelectionSyncOverlay {
+    display: none !important;
+  }
+}

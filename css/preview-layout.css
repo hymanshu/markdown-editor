@@ -1,0 +1,90 @@
+/* Preview sizing is applied by js/preview-layout.js.
+   These rules prevent rendered content from creating a second,
+   page-level horizontal overflow. */
+
+.preview-pane {
+  min-width: 0;
+  min-height: 0;
+}
+
+.preview-pane > #preview {
+  box-sizing: border-box;
+  max-width: 100%;
+  min-width: 0;
+  overflow-x: hidden;
+  overflow-y: scroll;
+  overflow-anchor: none;
+  scrollbar-gutter: stable;
+}
+
+#preview {
+  overflow-wrap: break-word;
+}
+
+#preview :where(
+  p,
+  li,
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6,
+  blockquote,
+  figcaption,
+  td,
+  th,
+  a
+) {
+  overflow-wrap: anywhere;
+}
+
+#preview :where(
+  div,
+  section,
+  article,
+  figure,
+  table,
+  pre,
+  img,
+  svg,
+  video,
+  canvas
+) {
+  max-width: 100%;
+  min-width: 0;
+}
+
+#preview :where(pre) {
+  max-width: 100%;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+#preview :where(code) {
+  overflow-wrap: anywhere;
+}
+
+#preview :where(table) {
+  width: 100% !important;
+  max-width: 100%;
+  table-layout: fixed;
+}
+
+#preview :where(td, th) {
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+#preview :where(img, svg, video, canvas) {
+  max-width: 100%;
+  height: auto;
+}
+
+@media print {
+  .preview-pane > #preview {
+    overflow: visible;
+    scrollbar-gutter: auto;
+  }
+}

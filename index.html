@@ -1,0 +1,1054 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta
+    name="viewport"
+    content="width=device-width, initial-scale=1"
+  >
+  <meta
+    name="description"
+    content="Offline Markdown editor with syntax coloring, sanitized HTML preview, undo and redo, HTML insertion, multi-term search, regex support, and nested condition highlighting."
+  >
+  <title>Markdown Rich Editor — Offline</title>
+
+  <!-- Apply the saved theme before loading CSS to reduce flashing. -->
+  <script>
+    (() => {
+      const storageKey = "offline-markdown-theme-v1";
+      let theme = "";
+
+      try {
+        theme = localStorage.getItem(storageKey) || "";
+      } catch {
+        // Storage can be unavailable for local files or private windows.
+      }
+
+      if (theme !== "light" && theme !== "dark") {
+        theme = window.matchMedia?.(
+          "(prefers-color-scheme: dark)"
+        ).matches
+          ? "dark"
+          : "light";
+      }
+
+      document.documentElement.dataset.theme = theme;
+      document.documentElement.style.colorScheme = theme;
+    })();
+  </script>
+
+  <link rel="stylesheet" href="css/styles.css">
+  <link rel="stylesheet" href="css/theme-syntax.css">
+  <link rel="stylesheet" href="css/condition-insert.css">
+
+  <!-- Report missing files and startup JavaScript errors. -->
+  <script>
+    (() => {
+      let pendingError = "";
+
+      function reportError(message) {
+        pendingError = message;
+
+        const status = document.getElementById("status");
+        const editorShell =
+          document.getElementById("editorShell");
+
+        if (status) {
+          status.textContent = message;
+          status.dataset.state = "error";
+        }
+
+        editorShell?.classList.remove("highlight-on");
+      }
+
+      window.addEventListener("error", event => {
+        const target = event.target;
+
+        if (
+          target &&
+          target !== window &&
+          (target.src || target.href)
+        ) {
+          reportError(
+            `Could not load: ${target.src || target.href}`
+          );
+          return;
+        }
+
+        if (event.message) {
+          reportError(
+            `JavaScript error: ${event.message}`
+          );
+        }
+      }, true);
+
+      window.addEventListener(
+        "unhandledrejection",
+        event => {
+          const reason = event.reason;
+          const message =
+            reason?.message || String(reason);
+
+          reportError(`JavaScript error: ${message}`);
+        }
+      );
+
+      document.addEventListener(
+        "DOMContentLoaded",
+        () => {
+          if (pendingError) {
+            reportError(pendingError);
+          }
+        }
+      );
+    })();
+  </script>
+
+  <!-- Load order is important. -->
+  <script src="js/markdown.js" defer></script>
+  <script src="js/app.js" defer></script>
+  <script src="js/history.js" defer></script>
+  <script src="js/search-dock.js" defer></script>
+  <script src="js/search.js" defer></script>
+  <script src="js/editor-highlights.js" defer></script>
+  <script src="js/syntax.js" defer></script>
+  <script src="js/condition-style.js" defer></script>
+  <script src="js/insert-html.js" defer></script>
+  <script src="js/theme.js" defer></script>
+</head>
+<body>
+  <noscript>
+    <div class="noscript-warning">
+      JavaScript is required to use this editor.
+    </div>
+  </noscript>
+
+  <header class="app-header">
+    <div class="app-title-row">
+      <div>
+        <h1>Markdown Rich Editor</h1>
+        <p class="app-subtitle">
+          Offline Markdown, HTML, JavaScript, and JSON editing
+        </p>
+      </div>
+
+      <div
+        class="file-actions"
+        role="toolbar"
+        aria-label="File and display actions"
+      >
+        <button type="button" data-action="new">
+          New
+        </button>
+        <button type="button" data-action="open">
+          Open
+        </button>
+        <button type="button" data-action="save">
+          Save .md
+        </button>
+        <button type="button" data-action="export">
+          Export HTML
+        </button>
+        <button type="button" data-action="copy">
+          Copy Markdown
+        </button>
+        <button
+          type="button"
+          id="themeToggleBtn"
+          aria-pressed="false"
+          title="Switch between day and night mode"
+        >
+          Night mode
+        </button>
+
+        <input
+          id="fileInput"
+          type="file"
+          accept=".md,.markdown,.txt,text/markdown,text/plain"
+          hidden
+        >
+      </div>
+    </div>
+
+    <div
+      class="toolbar"
+      role="toolbar"
+      aria-label="Markdown formatting"
+    >
+      <div
+        class="toolbar-group"
+        aria-label="Edit history"
+      >
+        <button
+          type="button"
+          id="undoBtn"
+          title="Undo (Ctrl+Z)"
+          disabled
+        >
+          Undo
+        </button>
+        <button
+          type="button"
+          id="redoBtn"
+          title="Redo (Ctrl+Y or Ctrl+Shift+Z)"
+          disabled
+        >
+          Redo
+        </button>
+      </div>
+
+      <div
+        class="toolbar-group"
+        aria-label="Text formatting"
+      >
+        <button
+          type="button"
+          data-command="bold"
+          title="Bold (Ctrl+B)"
+        >
+          <strong>B</strong>
+        </button>
+        <button
+          type="button"
+          data-command="italic"
+          title="Italic (Ctrl+I)"
+        >
+          <em>I</em>
+        </button>
+        <button
+          type="button"
+          data-command="strike"
+          title="Strikethrough"
+        >
+          <span aria-hidden="true">S</span>
+          <span class="visually-hidden">
+            Strikethrough
+          </span>
+        </button>
+        <button
+          type="button"
+          data-command="h1"
+          title="Heading 1"
+        >
+          H1
+        </button>
+        <button
+          type="button"
+          data-command="h2"
+          title="Heading 2"
+        >
+          H2
+        </button>
+        <button
+          type="button"
+          data-command="h3"
+          title="Heading 3"
+        >
+          H3
+        </button>
+      </div>
+
+      <div
+        class="toolbar-group"
+        aria-label="Code and links"
+      >
+        <button
+          type="button"
+          data-command="code"
+          title="Inline code"
+        >
+          &lt;/&gt;
+        </button>
+        <button
+          type="button"
+          data-command="codeBlock"
+          title="Fenced code block"
+        >
+          Code block
+        </button>
+        <button
+          type="button"
+          data-command="link"
+          title="Link (Ctrl+K)"
+        >
+          Link
+        </button>
+      </div>
+
+      <div
+        class="toolbar-group"
+        aria-label="Blocks and lists"
+      >
+        <button type="button" data-command="ul">
+          Bullet list
+        </button>
+        <button type="button" data-command="ol">
+          Numbered list
+        </button>
+        <button type="button" data-command="quote">
+          Quote
+        </button>
+        <button type="button" data-command="hr">
+          Horizontal rule
+        </button>
+      </div>
+
+      <div
+        class="toolbar-group"
+        aria-label="HTML elements"
+      >
+        <button type="button" data-command="table">
+          Table
+        </button>
+        <button type="button" data-command="figure">
+          Figure
+        </button>
+        <button type="button" data-command="image">
+          Image
+        </button>
+        <button
+          type="button"
+          id="insertHtmlBtn"
+          aria-haspopup="dialog"
+          aria-controls="insertHtmlDialog"
+        >
+          Insert HTML…
+        </button>
+      </div>
+
+      <div
+        class="toolbar-group"
+        aria-label="Template tags"
+      >
+        <button
+          type="button"
+          id="ifElseBtn"
+          title="Insert an if / else condition"
+        >
+          If / else
+        </button>
+        <button
+          type="button"
+          data-command="each"
+          title="Insert an each loop"
+        >
+          Each block
+        </button>
+        <button
+          type="button"
+          data-command="variable"
+          title="Insert a template variable"
+        >
+          Variable
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <section
+      class="editor-pane"
+      aria-labelledby="editorHeading"
+    >
+      <div class="pane-header">
+        <h2 id="editorHeading">Markdown</h2>
+
+        <label class="wrap-option" for="wrap80">
+          <input id="wrap80" type="checkbox">
+          Wrap at 80 columns
+        </label>
+      </div>
+
+      <div class="editor-shell" id="editorShell">
+        <textarea
+          id="editor"
+          aria-label="Markdown editor"
+          placeholder="Start writing Markdown…"
+          autocomplete="off"
+          autocapitalize="off"
+          spellcheck="false"
+          wrap="soft"
+        ></textarea>
+      </div>
+    </section>
+
+    <section
+      class="preview-pane"
+      aria-labelledby="previewHeading"
+    >
+      <div class="pane-header">
+        <h2 id="previewHeading">Preview</h2>
+        <span class="pane-note">Sanitized HTML</span>
+      </div>
+
+      <article
+        id="preview"
+        class="preview"
+        aria-label="Rendered Markdown preview"
+        aria-live="polite"
+      ></article>
+    </section>
+  </main>
+
+  <!-- Find/Replace is collapsed by default. -->
+  <section
+    class="search-dock"
+    id="searchDock"
+    aria-label="Find and replace"
+  >
+    <button
+      type="button"
+      class="search-dock__toggle"
+      id="searchToggleBtn"
+      aria-expanded="false"
+      aria-controls="searchDockBody"
+    >
+      <span class="search-dock__title">
+        Find &amp; replace
+      </span>
+      <span class="search-dock__hint">
+        Ctrl+F / Ctrl+H
+      </span>
+      <span
+        class="search-dock__chevron"
+        aria-hidden="true"
+      >▴</span>
+    </button>
+
+    <div
+      class="search-dock__body"
+      id="searchDockBody"
+      hidden
+    >
+      <section
+        class="search-panel"
+        aria-label="Find and replace controls"
+      >
+        <div class="search-fields">
+          <label class="search-field" for="findTerms">
+            <span class="search-field__label">Find</span>
+            <span class="search-field__help">
+              One term per line. Enable regex for pattern searches.
+            </span>
+            <textarea
+              id="findTerms"
+              rows="3"
+              placeholder="First term&#10;Second term&#10;\bVM\b"
+              autocomplete="off"
+              spellcheck="false"
+            ></textarea>
+          </label>
+
+          <label
+            class="search-field"
+            for="replaceRules"
+          >
+            <span class="search-field__label">
+              Find and replace rules
+            </span>
+            <span class="search-field__help">
+              One rule per line: find =&gt; replacement. Use an empty
+              replacement to delete matches. Prefix comments with //.
+            </span>
+            <textarea
+              id="replaceRules"
+              rows="3"
+              placeholder="color =&gt; colour&#10;\bVM\b =&gt; virtual machine"
+              autocomplete="off"
+              spellcheck="false"
+            ></textarea>
+          </label>
+        </div>
+
+        <div
+          class="search-options"
+          role="group"
+          aria-label="Search options"
+        >
+          <label for="regexMode">
+            <input id="regexMode" type="checkbox">
+            Regular expressions
+          </label>
+
+          <label for="caseSensitive">
+            <input id="caseSensitive" type="checkbox">
+            Case-sensitive
+          </label>
+
+          <label for="wholeWords">
+            <input id="wholeWords" type="checkbox">
+            Whole words
+          </label>
+        </div>
+
+        <div
+          class="search-actions"
+          role="toolbar"
+          aria-label="Search actions"
+        >
+          <button type="button" id="useSelectionBtn">
+            Use selection
+          </button>
+          <button
+            type="button"
+            id="findPrevBtn"
+            title="Find previous (Shift+F3)"
+          >
+            Previous
+          </button>
+          <button
+            type="button"
+            id="findNextBtn"
+            title="Find next (F3)"
+          >
+            Next
+          </button>
+          <button type="button" id="findAllBtn">
+            Find all
+          </button>
+          <button type="button" id="replaceOneBtn">
+            Replace
+          </button>
+          <button type="button" id="replaceAllBtn">
+            Replace all
+          </button>
+          <button
+            type="button"
+            id="regexHelpBtn"
+            aria-haspopup="dialog"
+            aria-controls="regexDialog"
+          >
+            Regex guide
+          </button>
+        </div>
+
+        <p
+          id="searchStatus"
+          class="search-status"
+          role="status"
+          aria-live="polite"
+        ></p>
+
+        <div
+          id="searchResults"
+          class="search-results"
+          aria-label="Find all results"
+        ></div>
+      </section>
+    </div>
+  </section>
+
+  <footer class="status-bar">
+    <span
+      id="status"
+      role="status"
+      aria-live="polite"
+    >Starting…</span>
+
+    <span
+      id="stats"
+      class="document-stats"
+    ></span>
+  </footer>
+
+  <!-- HTML insertion dialog -->
+  <dialog
+    id="insertHtmlDialog"
+    class="regex-dialog html-insert-dialog"
+    aria-labelledby="insertHtmlDialogTitle"
+  >
+    <div class="dialog-header">
+      <div>
+        <h2 id="insertHtmlDialogTitle">
+          Insert HTML element
+        </h2>
+        <p>
+          Insert common sanitized HTML elements or custom HTML.
+        </p>
+      </div>
+
+      <form method="dialog">
+        <button
+          type="submit"
+          class="dialog-close"
+          aria-label="Close HTML insertion dialog"
+        >
+          ×
+        </button>
+      </form>
+    </div>
+
+    <form
+      id="insertHtmlForm"
+      class="html-insert-form"
+    >
+      <div class="html-insert-body">
+        <div class="html-form-grid">
+          <label
+            class="html-field html-field--full"
+            for="htmlElementType"
+          >
+            <span>Element</span>
+
+            <select id="htmlElementType">
+              <optgroup label="Text and containers">
+                <option value="p">Paragraph — p</option>
+                <option value="h1">Heading 1 — h1</option>
+                <option value="h2">Heading 2 — h2</option>
+                <option value="h3">Heading 3 — h3</option>
+                <option value="div">Division — div</option>
+                <option value="section">
+                  Section — section
+                </option>
+                <option value="span">Span — span</option>
+                <option value="blockquote">
+                  Block quote
+                </option>
+                <option value="details">
+                  Details / summary
+                </option>
+              </optgroup>
+
+              <optgroup label="Inline formatting">
+                <option value="code">Inline code</option>
+                <option value="pre">
+                  Preformatted code block
+                </option>
+                <option value="strong">Strong text</option>
+                <option value="em">Emphasized text</option>
+                <option value="kbd">Keyboard input</option>
+                <option value="br">Line break</option>
+                <option value="hr">Horizontal rule</option>
+              </optgroup>
+
+              <optgroup label="Links and media">
+                <option value="a">Link — a</option>
+                <option value="img">Image — img</option>
+                <option value="figure">
+                  Figure with image and caption
+                </option>
+              </optgroup>
+
+              <optgroup label="Tables and lists">
+                <option value="table">Table</option>
+                <option value="ul">Unordered list</option>
+                <option value="ol">Ordered list</option>
+                <option value="li">List item</option>
+              </optgroup>
+
+              <optgroup label="Advanced">
+                <option value="custom">Custom HTML</option>
+              </optgroup>
+            </select>
+          </label>
+
+          <label
+            class="html-field html-field--full"
+            id="htmlContentField"
+            for="htmlContent"
+          >
+            <span id="htmlContentLabel">
+              Text or content
+            </span>
+            <textarea
+              id="htmlContent"
+              rows="3"
+              placeholder="Text, code, caption, or list items"
+            ></textarea>
+          </label>
+
+          <label
+            class="html-field html-field--full"
+            id="htmlUrlField"
+            for="htmlUrl"
+            hidden
+          >
+            <span>URL or image path</span>
+            <input
+              id="htmlUrl"
+              type="text"
+              placeholder="https://example.com or image.png"
+              autocomplete="off"
+            >
+          </label>
+
+          <label
+            class="html-field html-field--full"
+            id="htmlAltField"
+            for="htmlAlt"
+            hidden
+          >
+            <span>Alternative text</span>
+            <input
+              id="htmlAlt"
+              type="text"
+              placeholder="Description of the image"
+              autocomplete="off"
+            >
+          </label>
+
+          <label
+            class="html-field"
+            id="htmlClassField"
+            for="htmlClassName"
+          >
+            <span>CSS class (optional)</span>
+            <input
+              id="htmlClassName"
+              type="text"
+              placeholder="example-class"
+              autocomplete="off"
+            >
+          </label>
+
+          <label
+            class="html-field"
+            id="htmlIdField"
+            for="htmlElementId"
+          >
+            <span>ID (optional)</span>
+            <input
+              id="htmlElementId"
+              type="text"
+              placeholder="example-id"
+              autocomplete="off"
+            >
+          </label>
+
+          <div
+            class="html-field html-field--full"
+            id="htmlTableOptions"
+            hidden
+          >
+            <span>Table size</span>
+
+            <div class="html-table-size">
+              <label for="htmlTableRows">
+                Body rows
+                <input
+                  id="htmlTableRows"
+                  type="number"
+                  min="1"
+                  max="20"
+                  value="2"
+                >
+              </label>
+
+              <label for="htmlTableColumns">
+                Columns
+                <input
+                  id="htmlTableColumns"
+                  type="number"
+                  min="1"
+                  max="12"
+                  value="2"
+                >
+              </label>
+            </div>
+          </div>
+
+          <label
+            class="html-field html-field--full"
+            id="htmlCustomField"
+            for="customHtml"
+            hidden
+          >
+            <span>Custom HTML</span>
+            <textarea
+              id="customHtml"
+              rows="7"
+              placeholder="<section class=&quot;notice&quot;>&#10;  <p>Custom content</p>&#10;</section>"
+              autocomplete="off"
+              spellcheck="false"
+            ></textarea>
+          </label>
+        </div>
+
+        <div class="html-insert-preview-section">
+          <h3>Insertion preview</h3>
+          <pre
+            class="html-insert-preview"
+          ><code id="htmlInsertPreview"></code></pre>
+        </div>
+
+        <p class="html-insert-note">
+          Unsafe tags, event attributes, and unsafe URLs are removed
+          or neutralized by the sanitized preview.
+        </p>
+      </div>
+
+      <div class="html-insert-actions">
+        <button
+          type="button"
+          id="insertHtmlCancelBtn"
+        >
+          Cancel
+        </button>
+        <button
+          type="submit"
+          id="insertHtmlApplyBtn"
+          class="primary-action"
+        >
+          Insert HTML
+        </button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Regex guide dialog -->
+  <dialog
+    id="regexDialog"
+    class="regex-dialog"
+    aria-labelledby="regexDialogTitle"
+  >
+    <div class="dialog-header">
+      <div>
+        <h2 id="regexDialogTitle">
+          Regular expression guide
+        </h2>
+        <p>
+          Use these examples when literal search is not flexible enough.
+        </p>
+      </div>
+
+      <form method="dialog">
+        <button
+          type="submit"
+          class="dialog-close"
+          aria-label="Close regex guide"
+        >
+          ×
+        </button>
+      </form>
+    </div>
+
+    <div class="dialog-content">
+      <section>
+        <h3>1. Enable the correct mode</h3>
+        <p>
+          Search is literal by default. For example, searching for
+          <code>colou?r</code> literally looks for a question mark.
+          Select <strong>Regular expressions</strong> to make
+          <code>?</code> mean “optional previous character.”
+        </p>
+        <p>
+          Find terms go one per line. Replacement rules also go one
+          per line using <code>find =&gt; replacement</code>.
+        </p>
+      </section>
+
+      <section>
+        <h3>2. Common search scenarios</h3>
+
+        <div class="table-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Goal</th>
+                <th scope="col">Find pattern</th>
+                <th scope="col">Meaning</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Match both spellings</td>
+                <td><code>colou?r</code></td>
+                <td>
+                  Matches <code>color</code> and
+                  <code>colour</code>.
+                </td>
+              </tr>
+              <tr>
+                <td>Match a complete acronym</td>
+                <td><code>\bVM\b</code></td>
+                <td>
+                  Matches <code>VM</code>, but not
+                  <code>VMs</code>.
+                </td>
+              </tr>
+              <tr>
+                <td>Find repeated spaces or tabs</td>
+                <td><code>[ \t]{2,}</code></td>
+                <td>Matches two or more spaces or tabs.</td>
+              </tr>
+              <tr>
+                <td>Find TODOs at line starts</td>
+                <td><code>^TODO:\s*</code></td>
+                <td>
+                  Includes the spacing after the colon.
+                </td>
+              </tr>
+              <tr>
+                <td>Find text inside backticks</td>
+                <td><code>`([^`\n]+)`</code></td>
+                <td>
+                  Capture group 1 contains the code text.
+                </td>
+              </tr>
+              <tr>
+                <td>Find a Markdown link</td>
+                <td>
+                  <code>\[([^\]]+)\]\(([^)\s]+)\)</code>
+                </td>
+                <td>
+                  Group 1 is the label; group 2 is the destination.
+                </td>
+              </tr>
+              <tr>
+                <td>Find a Handlebars condition</td>
+                <td>
+                  <code>\{\{#if\s+([^}]+)\}\}</code>
+                </td>
+                <td>
+                  Group 1 contains the condition expression.
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section>
+        <h3>3. Replacement examples</h3>
+        <p>
+          Enable <strong>Regular expressions</strong> for all of these:
+        </p>
+
+        <dl class="example-list">
+          <dt>Normalize spelling</dt>
+          <dd>
+            <pre><code>colou?r =&gt; color</code></pre>
+          </dd>
+
+          <dt>Expand an acronym</dt>
+          <dd>
+            <pre><code>\bVM\b =&gt; virtual machine</code></pre>
+          </dd>
+
+          <dt>Convert inline code to HTML</dt>
+          <dd>
+            <pre><code>`([^`\n]+)` =&gt; &lt;code&gt;$1&lt;/code&gt;</code></pre>
+          </dd>
+
+          <dt>Convert a Markdown link to HTML</dt>
+          <dd>
+            <pre><code>\[([^\]]+)\]\(([^)\s]+)\) =&gt; &lt;a href="$2"&gt;$1&lt;/a&gt;</code></pre>
+          </dd>
+
+          <dt>Remove trailing spaces</dt>
+          <dd>
+            <pre><code>[ \t]+$ =&gt; </code></pre>
+          </dd>
+
+          <dt>Delete TODO lines</dt>
+          <dd>
+            <pre><code>^TODO:.*(?:\r?\n|$) =&gt; </code></pre>
+          </dd>
+        </dl>
+      </section>
+
+      <section>
+        <h3>4. Replacement references</h3>
+        <ul>
+          <li>
+            <code>$1</code>, <code>$2</code>, … insert capture groups.
+          </li>
+          <li>
+            <code>$&amp;</code> inserts the entire matched text.
+          </li>
+          <li>
+            <code>$$</code> inserts a literal dollar sign.
+          </li>
+          <li>
+            Dollar references are expanded only in regex mode.
+            Literal replacement rules treat them as ordinary text.
+          </li>
+        </ul>
+      </section>
+
+      <section>
+        <h3>5. Useful pattern characters</h3>
+
+        <div class="table-scroll">
+          <table>
+            <tbody>
+              <tr>
+                <th scope="row"><code>.</code></th>
+                <td>Any character except a line break.</td>
+              </tr>
+              <tr>
+                <th scope="row"><code>\d</code></th>
+                <td>A digit.</td>
+              </tr>
+              <tr>
+                <th scope="row"><code>\s</code></th>
+                <td>Whitespace.</td>
+              </tr>
+              <tr>
+                <th scope="row"><code>\w</code></th>
+                <td>A word character.</td>
+              </tr>
+              <tr>
+                <th scope="row"><code>\b</code></th>
+                <td>A word boundary.</td>
+              </tr>
+              <tr>
+                <th scope="row"><code>^</code></th>
+                <td>Start of a line in multiline mode.</td>
+              </tr>
+              <tr>
+                <th scope="row"><code>$</code></th>
+                <td>End of a line in multiline mode.</td>
+              </tr>
+              <tr>
+                <th scope="row"><code>*</code></th>
+                <td>Zero or more repetitions.</td>
+              </tr>
+              <tr>
+                <th scope="row"><code>+</code></th>
+                <td>One or more repetitions.</td>
+              </tr>
+              <tr>
+                <th scope="row"><code>?</code></th>
+                <td>Zero or one repetition.</td>
+              </tr>
+              <tr>
+                <th scope="row"><code>(...)</code></th>
+                <td>A capture group.</td>
+              </tr>
+              <tr>
+                <th scope="row"><code>[...]</code></th>
+                <td>
+                  A character set, such as
+                  <code>[aeiou]</code>.
+                </td>
+              </tr>
+              <tr>
+                <th scope="row"><code>\</code></th>
+                <td>
+                  Escapes special characters, such as
+                  <code>\.</code>.
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="dialog-note">
+        <h3>Before using Replace all</h3>
+        <p>
+          Use <strong>Find all</strong> first to inspect the matches.
+          Test complex replacements on a copy or saved version of your
+          document. An invalid regex is reported in the search status
+          area without changing the document.
+        </p>
+      </section>
+    </div>
+
+    <form method="dialog" class="dialog-actions">
+      <button type="submit">Close guide</button>
+    </form>
+  </dialog>
+</body>
+</html>

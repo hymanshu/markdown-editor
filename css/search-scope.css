@@ -1,0 +1,66 @@
+.search-scope-controls {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0.75rem 0;
+}
+
+.search-scope-row {
+  align-items: center;
+}
+
+.search-scope-row select,
+.search-region-filter select {
+  margin-inline-start: 0.35rem;
+}
+
+.search-scope-status {
+  font-size: 0.85rem;
+  opacity: 0.8;
+}
+
+.search-region-filter {
+  display: grid;
+  gap: 0.55rem;
+  padding: 0.75rem;
+  border: 1px solid var(--border-color, #d0d7de);
+  border-radius: 0.5rem;
+}
+
+.search-region-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem 0.9rem;
+}
+
+.search-region-list label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-size: 0.9rem;
+}
+
+.search-results__summary {
+  margin: 0.5rem 0;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.search-result {
+  display: block;
+  width: 100%;
+  margin: 0.25rem 0;
+  padding: 0.45rem 0.6rem;
+  text-align: start;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.search-result.is-active,
+.search-result[aria-current="true"] {
+  outline: 2px solid currentColor;
+  outline-offset: 1px;
+}
+
+#swapReplaceRulesBtn {
+  margin-inline-start: auto;
+}

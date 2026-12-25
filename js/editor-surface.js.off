@@ -1,0 +1,432 @@
+(function () {
+  "use strict";
+
+  var VERSION = 4;
+  var NATIVE_CLASS = "editor-surface-native";
+  var SYNTAX_CLASS = "editor-surface-syntax";
+  var IDLE_DELAY_MS = 2000;
+
+  var CONFLICT_CLASSES = [
+    "mre-native-selection",
+    "mre-custom-selection",
+    "mre-custom-selection-supported"
+  ];
+
+  var editor = null;
+  var shell = null;
+  var layer = null;
+  var code = null;
+
+  var started = false;
+  var paintMode = "native";
+  var enforcingStyles = false;
+  var lastInteractionAt = 0;
+  var mouseDown = false;
+  var focused = false;
+
+  var geometryFrame = 0;
+  var verifyTimer = 0;
+  var idleTimer = 0;
+  var conflictFrame = 0;
+
+  var wrapObserver = null;
+  var shellObserver = null;
+  var styleObserver = null;
+  var codeObserver = null;
+  var resizeObserver = null;
+  var themeObserver = null;
+  var classObserver = null;
+
+  function byId(id) {
+    return document.getElementById(id);
+  }
+
+  function setImportant(el, prop, val) {
+    if (!el) return;
+    if (
+      el.style.getPropertyValue(prop) !== val ||
+      el.style.getPropertyPriority(prop) !== "important"
+    ) {
+      el.style.setProperty(prop, val, "important");
+    }
+  }
+
+  function forceSoftWrap() {
+    if (editor && editor.getAttribute("wrap") !== "soft") {
+      editor.setAttribute("wrap", "soft");
+    }
+  }
+
+  function installWrapGuard() {
+    forceSoftWrap();
+    try {
+      var desc = Object.getOwnPropertyDescriptor(editor, "wrap");
+      if (!desc || desc.configurable) {
+        Object.defineProperty(editor, "wrap", {
+          configurable: true,
+          enumerable: true,
+          get: function () { return "soft"; },
+          set: function () { forceSoftWrap(); }
+        });
+      }
+    } catch (ignore) {}
+
+    wrapObserver = new MutationObserver(function () {
+      if (editor.getAttribute("wrap") !== "soft") {
+        forceSoftWrap();
+        scheduleGeometry();
+      }
+    });
+    wrapObserver.observe(editor, {
+      attributes: true,
+      attributeFilter: ["wrap"]
+    });
+  }
+
+  function enforceStyles() {
+    if (!editor || enforcingStyles) return;
+    enforcingStyles = true;
+    try {
+      var pairs = [
+        "white-space", "pre-wrap",
+        "overflow-wrap", "break-word",
+        "word-break", "normal",
+        "overflow-x", "hidden",
+        "font-kerning", "auto",
+        "font-variant-ligatures", "none"
+      ];
+      for (var i = 0; i < pairs.length; i += 2) {
+        setImportant(editor, pairs[i], pairs[i + 1]);
+        if (layer) setImportant(layer, pairs[i], pairs[i + 1]);
+        if (code) setImportant(code, pairs[i], pairs[i + 1]);
+      }
+    } finally {
+      enforcingStyles = false;
+    }
+  }
+
+  function clearConflicts() {
+    if (!shell) return;
+    for (var i = 0; i < CONFLICT_CLASSES.length; i++) {
+      shell.classList.remove(CONFLICT_CLASSES[i]);
+    }
+    if (
+      window.EditorSelectionLayerFix &&
+      typeof window.EditorSelectionLayerFix.clear === "function"
+    ) {
+      try { window.EditorSelectionLayerFix.clear(); }
+      catch (ignore) {}
+    }
+  }
+
+  function applyPaintMode(mode) {
+    if (paintMode === mode &&
+        shell.classList.contains(mode === "native" ? NATIVE_CLASS : SYNTAX_CLASS)) {
+      return;
+    }
+
+    paintMode = mode;
+    var isNative = mode === "native";
+
+    shell.classList.toggle(NATIVE_CLASS, isNative);
+    shell.classList.toggle(SYNTAX_CLASS, !isNative);
+    shell.setAttribute("data-editor-paint", mode);
+
+    if (isNative) {
+      clearConflicts();
+    }
+  }
+
+  function isLayerFresh() {
+    if (!code) return false;
+    var value = editor.value;
+    var raw = code.textContent || "";
+    if (raw === value || raw === value + "\n") return true;
+    var cleaned = raw.replace(/\u200b/g, "");
+    return cleaned === value || cleaned === value + "\n";
+  }
+
+  function shouldUseNative() {
+    if (focused) return true;
+    if (mouseDown) return true;
+    if (editor.selectionStart !== editor.selectionEnd) return true;
+    var elapsed = performance.now() - lastInteractionAt;
+    if (elapsed < IDLE_DELAY_MS) return true;
+    if (!isLayerFresh()) return true;
+    return false;
+  }
+
+  function updatePaintState() {
+    if (!editor || !shell) return;
+    applyPaintMode(shouldUseNative() ? "native" : "syntax");
+  }
+
+  function markInteraction() {
+    lastInteractionAt = performance.now();
+    window.clearTimeout(idleTimer);
+    applyPaintMode("native");
+    scheduleIdleCheck();
+  }
+
+  function scheduleIdleCheck() {
+    window.clearTimeout(idleTimer);
+    idleTimer = window.setTimeout(function () {
+      idleTimer = 0;
+      updatePaintState();
+    }, IDLE_DELAY_MS + 100);
+  }
+
+  function scheduleVerify(delay) {
+    window.clearTimeout(verifyTimer);
+    verifyTimer = window.setTimeout(function () {
+      verifyTimer = 0;
+      window.requestAnimationFrame(updatePaintState);
+    }, Math.max(0, delay || 0));
+  }
+
+  function syncScroll() {
+    if (!editor || !layer) return;
+    if (layer.scrollTop !== editor.scrollTop) {
+      layer.scrollTop = editor.scrollTop;
+    }
+    if (layer.scrollLeft !== editor.scrollLeft) {
+      layer.scrollLeft = editor.scrollLeft;
+    }
+  }
+
+  function syncGeometry() {
+    geometryFrame = 0;
+    if (!editor) return;
+    forceSoftWrap();
+    enforceStyles();
+    if (editor.scrollLeft !== 0) editor.scrollLeft = 0;
+    syncScroll();
+  }
+
+  function scheduleGeometry() {
+    if (geometryFrame) return;
+    geometryFrame = window.requestAnimationFrame(syncGeometry);
+  }
+
+  function attachLayer() {
+    var nextLayer = shell.querySelector(".editor-highlights");
+    var nextCode = nextLayer ? nextLayer.querySelector("code") : null;
+    if (nextLayer === layer && nextCode === code) return;
+
+    layer = nextLayer;
+    code = nextCode;
+
+    if (styleObserver) styleObserver.disconnect();
+    if (codeObserver) codeObserver.disconnect();
+
+    styleObserver = new MutationObserver(function () {
+      if (!enforcingStyles) enforceStyles();
+    });
+    styleObserver.observe(editor, {
+      attributes: true, attributeFilter: ["style"]
+    });
+    if (layer) {
+      styleObserver.observe(layer, {
+        attributes: true, attributeFilter: ["style"]
+      });
+    }
+    if (code) {
+      styleObserver.observe(code, {
+        attributes: true, attributeFilter: ["style"]
+      });
+      codeObserver = new MutationObserver(function () {
+        scheduleVerify(0);
+      });
+      codeObserver.observe(code, {
+        childList: true, subtree: true, characterData: true
+      });
+    }
+
+    enforceStyles();
+    scheduleGeometry();
+    scheduleVerify(0);
+  }
+
+  function handleKeyDown(event) {
+    var key = String(event.key || "");
+    var modified = event.ctrlKey || event.metaKey || event.altKey;
+    var editsText =
+      key === "Enter" || key === "Backspace" || key === "Delete" ||
+      (!modified && key.length === 1);
+    if (editsText || key.indexOf("Arrow") === 0 ||
+        key === "Home" || key === "End" ||
+        key === "PageUp" || key === "PageDown") {
+      markInteraction();
+    }
+  }
+
+  function handleResize() {
+    forceSoftWrap();
+    enforceStyles();
+    scheduleGeometry();
+    scheduleVerify(0);
+    window.setTimeout(scheduleGeometry, 60);
+    window.setTimeout(scheduleGeometry, 250);
+  }
+
+  function status() {
+    var es = getComputedStyle(editor);
+    var ls = layer ? getComputedStyle(layer) : null;
+    return {
+      version: VERSION,
+      paintMode: paintMode,
+      wrapAttribute: editor.getAttribute("wrap"),
+      wrapProperty: editor.wrap,
+      whiteSpace: es.whiteSpace,
+      layerWhiteSpace: ls ? ls.whiteSpace : null,
+      overflowWrap: es.overflowWrap,
+      layerOverflowWrap: ls ? ls.overflowWrap : null,
+      editorClientWidth: editor.clientWidth,
+      layerClientWidth: layer ? layer.clientWidth : null,
+      editorScrollHeight: editor.scrollHeight,
+      layerScrollHeight: layer ? layer.scrollHeight : null,
+      editorScrollTop: editor.scrollTop,
+      layerScrollTop: layer ? layer.scrollTop : null,
+      layerFresh: isLayerFresh(),
+      focused: focused,
+      mouseDown: mouseDown,
+      selectionStart: editor.selectionStart,
+      selectionEnd: editor.selectionEnd,
+      idleMs: Math.round(performance.now() - lastInteractionAt),
+      conflictClasses: CONFLICT_CLASSES.filter(function (c) {
+        return shell.classList.contains(c);
+      })
+    };
+  }
+
+  function refresh() {
+    forceSoftWrap();
+    enforceStyles();
+    attachLayer();
+    scheduleGeometry();
+    markInteraction();
+  }
+
+  function init() {
+    if (started) return;
+    editor = byId("editor");
+    shell = byId("editorShell");
+    if (!editor || !shell) {
+      if (init.attempts === undefined) init.attempts = 0;
+      init.attempts += 1;
+      if (init.attempts <= 60) window.setTimeout(init, 100);
+      return;
+    }
+    started = true;
+    lastInteractionAt = performance.now();
+
+    installWrapGuard();
+    enforceStyles();
+    attachLayer();
+    applyPaintMode("native");
+
+    shellObserver = new MutationObserver(function () { attachLayer(); });
+    shellObserver.observe(shell, { childList: true, subtree: true });
+
+    classObserver = new MutationObserver(function () {
+      if (paintMode === "native") clearConflicts();
+    });
+    classObserver.observe(shell, {
+      attributes: true, attributeFilter: ["class"]
+    });
+
+    if (typeof ResizeObserver === "function") {
+      resizeObserver = new ResizeObserver(function () {
+        scheduleGeometry();
+      });
+      resizeObserver.observe(shell);
+      resizeObserver.observe(editor);
+    }
+
+    themeObserver = new MutationObserver(function () {
+      if (paintMode === "native") applyPaintMode("native");
+    });
+    themeObserver.observe(document.documentElement, {
+      attributes: true, attributeFilter: ["data-theme"]
+    });
+
+    /* Input */
+    editor.addEventListener("beforeinput", markInteraction, true);
+    editor.addEventListener("input", markInteraction, true);
+    editor.addEventListener("keydown", handleKeyDown, true);
+    editor.addEventListener("keyup", function () {
+      scheduleGeometry();
+      scheduleVerify(0);
+    });
+
+    /* Scroll — keep native while scrolling */
+    editor.addEventListener("scroll", function () {
+      markInteraction();
+      syncScroll();
+    }, { passive: true });
+
+    /* Mouse */
+    editor.addEventListener("mousedown", function () {
+      mouseDown = true;
+      markInteraction();
+    }, true);
+    document.addEventListener("mouseup", function () {
+      if (mouseDown) {
+        mouseDown = false;
+        scheduleIdleCheck();
+      }
+    }, true);
+
+    /* Focus / blur */
+    editor.addEventListener("focus", function () {
+      focused = true;
+      markInteraction();
+    });
+    editor.addEventListener("blur", function () {
+      focused = false;
+      mouseDown = false;
+      scheduleIdleCheck();
+    });
+
+    /* Composition */
+    editor.addEventListener("compositionstart", markInteraction);
+    editor.addEventListener("compositionend", markInteraction);
+
+    /* Selection */
+    document.addEventListener("selectionchange", function () {
+      if (document.activeElement === editor) {
+        markInteraction();
+      }
+    });
+
+    /* Resize */
+    window.addEventListener("resize", handleResize, { passive: true });
+    if (window.visualViewport) {
+      window.visualViewport.addEventListener(
+        "resize", handleResize, { passive: true }
+      );
+    }
+    document.addEventListener("visibilitychange", function () {
+      if (!document.hidden) handleResize();
+    });
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(handleResize).catch(function () {});
+    }
+
+    window.EditorSurface = Object.freeze({
+      version: VERSION,
+      status: status,
+      refresh: refresh
+    });
+
+    handleResize();
+    window.setTimeout(handleResize, 500);
+    window.setTimeout(handleResize, 1200);
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", init, { once: true });
+  } else {
+    init();
+  }
+})();

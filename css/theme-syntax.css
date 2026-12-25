@@ -1,0 +1,431 @@
+/* =========================================================
+   Manual day/night themes
+   ========================================================= */
+
+:root[data-theme="light"] {
+  color-scheme: light;
+
+  --page-bg: #eef2f6;
+  --surface: #ffffff;
+  --panel-bg: #f6f8fa;
+  --surface-hover: #eef2f6;
+  --editor-bg: #ffffff;
+
+  --text: #1f2328;
+  --muted: #59636e;
+  --editor-text: #1f2328;
+
+  --border: #d0d7de;
+  --border-strong: #afb8c1;
+
+  --accent: #0969da;
+  --accent-hover: #0757b3;
+  --accent-soft: #ddf4ff;
+  --accent-text: #ffffff;
+
+  --success: #1a7f37;
+  --warning: #9a6700;
+  --danger: #cf222e;
+
+  --syn-keyword: #cf222e;
+  --syn-string: #0a3069;
+  --syn-number: #0550ae;
+  --syn-comment: #6e7781;
+  --syn-function: #8250df;
+  --syn-builtin: #953800;
+  --syn-constant: #0550ae;
+  --syn-tag: #116329;
+  --syn-attr: #0550ae;
+  --syn-property: #0550ae;
+  --syn-operator: #cf222e;
+  --syn-punctuation: #57606a;
+  --syn-heading: #0550ae;
+  --syn-marker: #8250df;
+  --syn-code: #0a3069;
+  --syn-link: #0969da;
+  --syn-url: #1a7f37;
+  --syn-template: #953800;
+  --syn-entity: #cf222e;
+  --syn-strong: #8250df;
+  --syn-emphasis: #953800;
+  --syn-escape: #953800;
+  --syn-fence: #57606a;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+
+  --page-bg: #010409;
+  --surface: #0d1117;
+  --panel-bg: #161b22;
+  --surface-hover: #21262d;
+  --editor-bg: #0d1117;
+
+  --text: #e6edf3;
+  --muted: #9198a1;
+  --editor-text: #e6edf3;
+
+  --border: #30363d;
+  --border-strong: #484f58;
+
+  --accent: #58a6ff;
+  --accent-hover: #79b8ff;
+  --accent-soft: #122d47;
+  --accent-text: #08111d;
+
+  --success: #3fb950;
+  --warning: #d29922;
+  --danger: #ff7b72;
+
+  --syn-keyword: #ff7b72;
+  --syn-string: #a5d6ff;
+  --syn-number: #79c0ff;
+  --syn-comment: #8b949e;
+  --syn-function: #d2a8ff;
+  --syn-builtin: #ffa657;
+  --syn-constant: #79c0ff;
+  --syn-tag: #7ee787;
+  --syn-attr: #79c0ff;
+  --syn-property: #79c0ff;
+  --syn-operator: #ff7b72;
+  --syn-punctuation: #9198a1;
+  --syn-heading: #79c0ff;
+  --syn-marker: #d2a8ff;
+  --syn-code: #a5d6ff;
+  --syn-link: #58a6ff;
+  --syn-url: #7ee787;
+  --syn-template: #ffa657;
+  --syn-entity: #ff7b72;
+  --syn-strong: #d2a8ff;
+  --syn-emphasis: #ffa657;
+  --syn-escape: #ffa657;
+  --syn-fence: #8b949e;
+}
+
+/* =========================================================
+   Syntax token colors
+
+   These rules change color only. Font weight, style, size,
+   spacing, and dimensions must remain unchanged so the
+   backdrop stays aligned with the textarea.
+   ========================================================= */
+
+.tok-keyword {
+  color: var(--syn-keyword);
+}
+
+.tok-string {
+  color: var(--syn-string);
+}
+
+.tok-number {
+  color: var(--syn-number);
+}
+
+.tok-comment {
+  color: var(--syn-comment);
+}
+
+.tok-function {
+  color: var(--syn-function);
+}
+
+.tok-builtin {
+  color: var(--syn-builtin);
+}
+
+.tok-constant {
+  color: var(--syn-constant);
+}
+
+.tok-tag {
+  color: var(--syn-tag);
+}
+
+.tok-attr {
+  color: var(--syn-attr);
+}
+
+.tok-property {
+  color: var(--syn-property);
+}
+
+.tok-operator {
+  color: var(--syn-operator);
+}
+
+.tok-punctuation {
+  color: var(--syn-punctuation);
+}
+
+.tok-heading {
+  color: var(--syn-heading);
+}
+
+.tok-md-marker {
+  color: var(--syn-marker);
+}
+
+.tok-code {
+  color: var(--syn-code);
+}
+
+.tok-link {
+  color: var(--syn-link);
+  text-decoration: underline;
+}
+
+.tok-url {
+  color: var(--syn-url);
+}
+
+.tok-template {
+  color: var(--syn-template);
+}
+
+.tok-entity {
+  color: var(--syn-entity);
+}
+
+.tok-strong {
+  color: var(--syn-strong);
+}
+
+.tok-emphasis {
+  color: var(--syn-emphasis);
+}
+
+.tok-strike {
+  color: var(--syn-emphasis);
+}
+
+.tok-escape {
+  color: var(--syn-escape);
+}
+
+.tok-code-fence {
+  color: var(--syn-fence);
+}
+
+.syntax-token {
+  -webkit-text-fill-color: currentColor;
+}
+
+/*
+ * Once the syntax backdrop is ready, its colored text becomes
+ * visible and the textarea text becomes transparent. The caret
+ * remains visible.
+ */
+
+body.syntax-ready .editor-highlights,
+body.syntax-ready .editor-highlights code {
+  color: var(--editor-text);
+  -webkit-text-fill-color: currentColor;
+}
+
+body.syntax-ready .editor-stage > #editor {
+  color: transparent;
+  caret-color: var(--editor-text);
+  -webkit-text-fill-color: transparent;
+}
+
+body.syntax-ready .editor-stage > #editor::placeholder {
+  color: var(--muted);
+  opacity: 0.75;
+  -webkit-text-fill-color: var(--muted);
+}
+
+body.syntax-ready .editor-stage > #editor::selection {
+  color: transparent;
+  background: rgba(9, 105, 218, 0.28);
+}
+
+:root[data-theme="dark"]
+  body.syntax-ready
+  .editor-stage
+  > #editor::selection {
+  background: rgba(88, 166, 255, 0.3);
+}
+
+body.syntax-ready .editor-highlights .editor-match {
+  color: var(--editor-text);
+  -webkit-text-fill-color: currentColor;
+}
+
+/* =========================================================
+   Find-term colors
+   ========================================================= */
+
+:root[data-theme="light"] .term-0 {
+  --term-bg: #fff3bf;
+  --term-fg: #5c4500;
+  --term-border: #d4a72c;
+}
+
+:root[data-theme="light"] .term-1 {
+  --term-bg: #ddf4ff;
+  --term-fg: #0550ae;
+  --term-border: #54aeff;
+}
+
+:root[data-theme="light"] .term-2 {
+  --term-bg: #dafbe1;
+  --term-fg: #116329;
+  --term-border: #4ac26b;
+}
+
+:root[data-theme="light"] .term-3 {
+  --term-bg: #fbefff;
+  --term-fg: #6639ba;
+  --term-border: #c297ff;
+}
+
+:root[data-theme="light"] .term-4 {
+  --term-bg: #fff1e5;
+  --term-fg: #953800;
+  --term-border: #fb9f4a;
+}
+
+:root[data-theme="light"] .term-5 {
+  --term-bg: #ffeff7;
+  --term-fg: #99235f;
+  --term-border: #ff8ac5;
+}
+
+:root[data-theme="light"] .term-6 {
+  --term-bg: #d9f8f3;
+  --term-fg: #0b6b5f;
+  --term-border: #39b8a5;
+}
+
+:root[data-theme="light"] .term-7 {
+  --term-bg: #ffebe9;
+  --term-fg: #a40e26;
+  --term-border: #ff8182;
+}
+
+:root[data-theme="dark"] .term-0 {
+  --term-bg: #5c4a12;
+  --term-fg: #ffe8a3;
+  --term-border: #d29922;
+}
+
+:root[data-theme="dark"] .term-1 {
+  --term-bg: #123a5a;
+  --term-fg: #a5d6ff;
+  --term-border: #58a6ff;
+}
+
+:root[data-theme="dark"] .term-2 {
+  --term-bg: #17452a;
+  --term-fg: #aff5c4;
+  --term-border: #3fb950;
+}
+
+:root[data-theme="dark"] .term-3 {
+  --term-bg: #3d2a63;
+  --term-fg: #e2c5ff;
+  --term-border: #bc8cff;
+}
+
+:root[data-theme="dark"] .term-4 {
+  --term-bg: #5a3018;
+  --term-fg: #ffd2ad;
+  --term-border: #db6d28;
+}
+
+:root[data-theme="dark"] .term-5 {
+  --term-bg: #55243f;
+  --term-fg: #ffc2e2;
+  --term-border: #db61a2;
+}
+
+:root[data-theme="dark"] .term-6 {
+  --term-bg: #12483f;
+  --term-fg: #a7f3eb;
+  --term-border: #2aa198;
+}
+
+:root[data-theme="dark"] .term-7 {
+  --term-bg: #5a1e24;
+  --term-fg: #ffc1c5;
+  --term-border: #f85149;
+}
+
+/* =========================================================
+   Nested-condition colors
+   ========================================================= */
+
+:root[data-theme="light"] .if-depth-1 {
+  --if-bg: rgba(66, 133, 244, 0.1);
+  --if-border: #4285f4;
+}
+
+:root[data-theme="light"] .if-depth-2 {
+  --if-bg: rgba(147, 52, 230, 0.11);
+  --if-border: #9334e6;
+}
+
+:root[data-theme="light"] .if-depth-3 {
+  --if-bg: rgba(245, 124, 0, 0.12);
+  --if-border: #f57c00;
+}
+
+:root[data-theme="light"] .if-depth-4 {
+  --if-bg: rgba(27, 140, 75, 0.11);
+  --if-border: #1b8c4b;
+}
+
+:root[data-theme="light"] .if-depth-5 {
+  --if-bg: rgba(214, 51, 132, 0.11);
+  --if-border: #d63384;
+}
+
+:root[data-theme="light"] .if-depth-6 {
+  --if-bg: rgba(0, 137, 123, 0.11);
+  --if-border: #00897b;
+}
+
+:root[data-theme="dark"] .if-depth-1 {
+  --if-bg: rgba(88, 166, 255, 0.18);
+  --if-border: #58a6ff;
+}
+
+:root[data-theme="dark"] .if-depth-2 {
+  --if-bg: rgba(188, 140, 255, 0.18);
+  --if-border: #bc8cff;
+}
+
+:root[data-theme="dark"] .if-depth-3 {
+  --if-bg: rgba(219, 109, 40, 0.2);
+  --if-border: #db6d28;
+}
+
+:root[data-theme="dark"] .if-depth-4 {
+  --if-bg: rgba(63, 185, 80, 0.18);
+  --if-border: #3fb950;
+}
+
+:root[data-theme="dark"] .if-depth-5 {
+  --if-bg: rgba(219, 97, 162, 0.2);
+  --if-border: #db61a2;
+}
+
+:root[data-theme="dark"] .if-depth-6 {
+  --if-bg: rgba(42, 161, 152, 0.2);
+  --if-border: #2aa198;
+}
+
+/* =========================================================
+   Controls
+   ========================================================= */
+
+#undoBtn:disabled,
+#redoBtn:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
+#themeToggleBtn {
+  min-width: 6.5rem;
+}
